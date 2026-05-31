@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Correção de Overscan - Linux Mint</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .problem-desc {
+            background: rgba(231, 76, 60, 0.2);
+            border-left: 5px solid #e74c3c;
+            padding: 20px;
+            border-radius: 0 15px 15px 0;
+            margin-bottom: 30px;
+            font-size: 1em;
+            line-height: 1.6;
+        }
+
+        .problem-desc strong {
+            color: #ff6b6b;
+        }
+
+        .tv-simulator {
+            background: #0a0a0a;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            position: relative;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        .tv-frame {
+            background: #1a1a1a;
+            border: 8px solid #2c2c2c;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            margin: 0 auto;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+        }
+
+        .tv-screen {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .desktop-content {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 15px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.3);
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .icons-left {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 3px;
+        }
+
+        .clock {
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .center-content {
+            text-align: center;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .center-content h2 {
+            font-size: 2em;
+            margin-bottom: 10px;
+            letter-spacing: 10px;
+        }
+
+        .taskbar {
+            background: rgba(0,0,0,0.4);
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .taskbar-icon {
+            width: 25px;
+            height: 25px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 50%;
+        }
+
+        .cutoff-indicator {
+            position: absolute;
+            background: rgba(231, 76, 60, 0.8);
+            color: #fff;
+            padding: 5px 10px;
+            font-size: 0.8em;
+            font-weight: bold;
+            display: none;
+            z-index: 10;
+        }
+
+        .cutoff-top { top: 0; left: 50%; transform: translateX(-50%); border-radius: 0 0 5px 5px; }
+        .cutoff-bottom { bottom: 0; left: 50%; transform: translateX(-50%); border-radius: 5px 5px 0 0; }
+        .cutoff-left { left: 0; top: 50%; transform: translateY(-50%) rotate(-90deg); border-radius: 5px; }
+        .cutoff-right { right: 0; top: 50%; transform: translateY(-50%) rotate(90deg); border-radius: 5px; }
+
+        .controls-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #74b9ff;
+        }
+
+        .slider-container {
+            margin-bottom: 25px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .slider-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .value-display {
+            background: rgba(116, 185, 255, 0.2);
+            color: #74b9ff;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-family: monospace;
+            font-weight: bold;
+            min-width: 80px;
+            text-align: center;
+            font-size: 1.1em;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            border-radius: 50%;
+            cursor: grab;
+            box-shadow: 0 4px 15px rgba(116, 185, 255, 0.4);
+            transition: transform 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .preset-fixes {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .fix-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid transparent;
+            color: #fff;
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .fix-btn:hover {
+            background: rgba(116, 185, 255, 0.3);
+            transform: translateY(-3px);
+        }
+
+        .fix-btn.active {
+            background: linear-gradient(135deg, #00b894, #00cec9);
+            border-color: #00cec9;
+            box-shadow: 0 5px 20px rgba(0, 206, 201, 0.4);
+        }
+
+        .command-box {
+            background: #2d3436;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 25px;
+            border: 2px solid #00b894;
+            display: none;
+        }
+
+        .command-box.show {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .command-title {
+            color: #00b894;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        pre {
+            background: #1e272e;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            color: #55efc4;
+            line-height: 1.6;
+            font-size: 0.95em;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00b894, #00cec9);
+            color: #fff;
+            box-shadow: 0 5px 20px rgba(0, 206, 201, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0, 206, 201, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-good { background: #00b894; box-shadow: 0 0 10px #00b894; }
+        .status-bad { background: #e74c3c; box-shadow: 0 0 10px #e74c3c; }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Correção de Overscan</h1>
+        
+        <div class="problem-desc">
+            <strong>Problema detectado:</strong> Sua imagem está sendo cortada nas bordas (overscan). 
+            A barra de tarefas e ícones laterais não aparecem completamente. 
+            Ajuste o <strong>zoom out</strong> até que tudo caiba na tela.
+        </div>
+
+        <div class="tv-simulator">
+            <div class="tv-frame" id="tvFrame" style="width: 400px; height: 225px;">
+                <div class="tv-screen" id="tvScreen" style="width: 100%; height: 100%;">
+                    <div class="cutoff-indicator cutoff-top" id="cutoffTop">CORTADO</div>
+                    <div class="cutoff-indicator cutoff-bottom" id="cutoffBottom">CORTADO</div>
+                    <div class="cutoff-indicator cutoff-left" id="cutoffLeft">CORTADO</div>
+                    <div class="cutoff-indicator cutoff-right" id="cutoffRight">CORTADO</div>
+                    
+                    <div class="desktop-content">
+                        <div class="top-bar">
+                            <div class="icons-left">
+                                <div class="icon"></div>
+                                <div class="icon"></div>
+                                <div class="icon"></div>
+                            </div>
+                            <div class="clock">14:48</div>
+                        </div>
+                        <div class="center-content">
+                            <h2>EARTH</h2>
+                            <p>"Not only do we live among the stars..."</p>
+                        </div>
+                        <div class="taskbar">
+                            <div class="taskbar-icon"></div>
+                            <div class="taskbar-icon"></div>
+                            <div class="taskbar-icon"></div>
+                            <div class="taskbar-icon"></div>
+                            <div class="taskbar-icon"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="legend">
+                <div class="legend-item"><span class="status-indicator status-bad"></span> Área visível atual</div>
+                <div class="legend-item"><span class="status-indicator status-good"></span> Área que deveria aparecer</div>
+            </div>
+        </div>
+
+        <div class="controls-section">
+            <div class="section-title">⚙️ Ajuste de Escala (Zoom Out)</div>
+            
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span class="slider-label">
+                        🔍 Escala da Imagem
+                    </span>
+                    <span class="value-display" id="scaleValue">1.00</span>
+                </div>
+                <input type="range" id="scaleSlider" min="0.85" max="1.0" step="0.01" value="1.0">
+                <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.85em; opacity: 0.7;">
+                    <span>Zoom Out (Menor)</span>
+                    <span>Normal (Cortado)</span>
+                </div>
+            </div>
+
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span class="slider-label">
+                        ↔ Posição Horizontal
+                    </span>
+                    <span class="value-display" id="posXValue">0</span>
+                </div>
+                <input type="range" id="posXSlider" min="-50" max="50" step="1" value="0">
+            </div>
+
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span class="slider-label">
+                        ↕ Posição Vertical
+                    </span>
+                    <span class="value-display" id="posYValue">0</span>
+                </div>
+                <input type="range" id="posYSlider" min="-50" max="50" step="1" value="0">
+            </div>
+
+            <div class="preset-fixes">
+                <button class="fix-btn active" onclick="setPreset(0.95, 0, 0, this)">
+                    Leve<br><small>0.95x</small>
+                </button>
+                <button class="fix-btn" onclick="setPreset(0.92, 0, 0, this)">
+                    Médio<br><small>0.92x</small>
+                </button>
+                <button class="fix-btn" onclick="setPreset(0.90, 0, 0, this)">
+                    Forte<br><small>0.90x</small>
+                </button>
+                <button class="fix-btn" onclick="setPreset(0.88, 0, 0, this)">
+                    Máximo<br><small>0.88x</small>
+                </button>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-secondary" onclick="resetFix()">↺ Resetar</button>
+            <button class="btn btn-primary" onclick="generateFixCommand()">✓ Gerar Comando de Correção</button>
+        </div>
+
+        <div class="command-box" id="commandBox">
+            <div class="command-title">🖥️ Comando para Terminal</div>
+            <pre id="commandText"></pre>
+            <div style="margin-top: 15px; font-size: 0.9em; color: #b2bec3;">
+                💡 Clique no botão acima para copiar automaticamente. Cole no terminal (Ctrl+Shift+V) e pressione Enter.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const scaleSlider = document.getElementById('scaleSlider');
+        const posXSlider = document.getElementById('posXSlider');
+        const posYSlider = document.getElementById('posYSlider');
+        const tvScreen = document.getElementById('tvScreen');
+        const tvFrame = document.getElementById('tvFrame');
+        const scaleValue = document.getElementById('scaleValue');
+        const posXValue = document.getElementById('posXValue');
+        const posYValue = document.getElementById('posYValue');
+        const commandBox = document.getElementById('commandBox');
+        const commandText = document.getElementById('commandText');
+
+        const cutoffTop = document.getElementById('cutoffTop');
+        const cutoffBottom = document.getElementById('cutoffBottom');
+        const cutoffLeft = document.getElementById('cutoffLeft');
+        const cutoffRight = document.getElementById('cutoffRight');
+
+        function updatePreview() {
+            const scale = parseFloat(scaleSlider.value);
+            const posX = parseInt(posXSlider.value);
+            const posY = parseInt(posYSlider.value);
+
+            scaleValue.textContent = scale.toFixed(2);
+            posXValue.textContent = posX;
+            posYValue.textContent = posY;
+
+            // Aplicar transformação na simulação
+            const frameW = 400;
+            const frameH = 225;
+            const newW = frameW * scale;
+            const newH = frameH * scale;
+            
+            tvScreen.style.width = newW + 'px';
+            tvScreen.style.height = newH + 'px';
+            tvScreen.style.position = 'absolute';
+            tvScreen.style.left = ((frameW - newW) / 2 + posX) + 'px';
+            tvScreen.style.top = ((frameH - newH) / 2 + posY) + 'px';
+
+            // Mostrar indicadores de corte quando necessário
+            const isCutoff = scale >= 0.99;
+            cutoffTop.style.display = isCutoff ? 'block' : 'none';
+            cutoffBottom.style.display = isCutoff ? 'block' : 'none';
+            cutoffLeft.style.display = isCutoff ? 'block' : 'none';
+            cutoffRight.style.display = isCutoff ? 'block' : 'none';
+
+            // Atualizar estado dos botões
+            document.querySelectorAll('.fix-btn').forEach(btn => btn.classList.remove('active'));
+        }
+
+        function setPreset(scale, x, y, btn) {
+            scaleSlider.value = scale;
+            posXSlider.value = x;
+            posYSlider.value = y;
+            updatePreview();
+            btn.classList.add('active');
+        }
+
+        function resetFix() {
+            scaleSlider.value = 1.0;
+            posXSlider.value = 0;
+            posYSlider.value = 0;
+            updatePreview();
+            commandBox.classList.remove('show');
+        }
+
+        function generateFixCommand() {
+            const scale = parseFloat(scaleSlider.value);
+            const posX = parseInt(posXSlider.value);
+            const posY = parseInt(posYSlider.value);
+
+            let cmd = `# Correção de Overscan - Linux Mint\n`;
+            cmd += `# Ajuste: Zoom ${scale.toFixed(2)}x, Posição X:${posX}, Y:${posY}\n\n`;
+            
+            // Comando principal usando --transform (mais confiável para TVs)
+            const a = scale;
+            const e = scale;
+            const c = posX;
+            const f = posY;
+            
+            cmd += `xrandr --output HDMI1 --mode 1920x1080 --transform ${a.toFixed(2)},0,${c},0,${e.toFixed(2)},${f},0,0,1\n\n`;
+            
+            cmd += `# Alternativa usando --scale (se o de cima não funcionar):\n`;
+            cmd += `# xrandr --output HDMI1 --mode 1920x1080 --scale ${scale.toFixed(2)}x${scale.toFixed(2)}\n\n`;
+            
+            cmd += `# Para tornar permanente, adicione ao ~/.profile:\n`;
+            cmd += `echo 'xrandr --output HDMI1 --mode 1920x1080 --transform ${a.toFixed(2)},0,${c},0,${e.toFixed(2)},${f},0,0,1' >> ~/.profile`;
+
+            commandText.textContent = cmd;
+            commandBox.classList.add('show');
+
+            // Copiar comando principal
+            const mainCmd = `xrandr --output HDMI1 --mode 1920x1080 --transform ${a.toFixed(2)},0,${c},0,${e.toFixed(2)},${f},0,0,1`;
+            navigator.clipboard.writeText(mainCmd).then(() => {
+                const btn = document.querySelector('.btn-primary');
+                const original = btn.innerHTML;
+                btn.innerHTML = '✓ Copiado!';
+                setTimeout(() => btn.innerHTML = original, 2000);
+            });
+        }
+
+        // Event listeners
+        scaleSlider.addEventListener('input', updatePreview);
+        posXSlider.addEventListener('input', updatePreview);
+        posYSlider.addEventListener('input', updatePreview);
+
+        // Inicializar
+        updatePreview();
+    </script>
+</body>
+</html>
